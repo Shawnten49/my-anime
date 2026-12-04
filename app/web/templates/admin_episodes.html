@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ series.title }} · 剧集管理</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <a class="back-link" href="/admin/series">← 返回动漫管理</a>
+        <p class="admin-eyebrow">ANIME EPISODES</p>
+        <h1>{{ series.title }}</h1>
+        <p>
+          内部 ID {{ series.id }} · 来源 ID {{ series.source_series_id }}
+          · 共 {{ pagination.total }} 集
+        </p>
+      </div>
+      <form class="admin-search"
+            action="/admin/series/{{ series.id }}/episodes"
+            method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索集数、状态、URL 或路径">
+        <button type="submit">搜索</button>
+      </form>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>集数</th>
+            <th>顺序</th>
+            <th>标题</th>
+            <th>页面 ID</th>
+            <th>状态</th>
+            <th>文件大小</th>
+            <th>尝试</th>
+            <th>文件路径</th>
+            <th>错误</th>
+            <th>更新时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for episode in episodes %}
+            <tr>
+              <td>{{ episode.episode_number }}</td>
+              <td>{{ episode.sort_order }}</td>
+              <td>{{ episode.title }}</td>
+              <td>{{ episode.source_video_id }}</td>
+              <td>
+                <span class="status status-{{ episode.download_status }}">
+                  {{ episode.download_status }}
+                </span>
+              </td>
+              <td>{{ episode.file_size_bytes|filesize }}</td>
+              <td>{{ episode.attempts }}</td>
+              <td class="path-cell" title="{{ episode.file_path }}">
+                {{ episode.file_path or "—" }}
+              </td>
+              <td class="path-cell" title="{{ episode.last_error }}">
+                {{ episode.last_error or "—" }}
+              </td>
+              <td>{{ episode.updated_at }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="10" class="empty-cell">没有找到匹配的集数</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<nav class="admin-pagination" aria-label="管理列表分页">
+  <div class="pagination-buttons">
+    {% if pagination.page > 1 %}
+      <a class="page-button" href="{{ first_url }}">首页</a>
+      <a class="page-button" href="{{ previous_url }}">上一页</a>
+    {% else %}
+      <span class="page-button is-disabled">首页</span>
+      <span class="page-button is-disabled">上一页</span>
+    {% endif %}
+    {% for link in page_links %}
+      {% if link.gap %}
+        <span class="page-ellipsis">…</span>
+      {% elif link.current %}
+        <span class="page-button is-current">{{ link.number }}</span>
+      {% else %}
+        <a class="page-button" href="{{ link.url }}">{{ link.number }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.page < pagination.total_pages %}
+      <a class="page-button" href="{{ next_url }}">下一页</a>
+      <a class="page-button" href="{{ last_url }}">尾页</a>
+    {% else %}
+      <span class="page-button is-disabled">下一页</span>
+      <span class="page-button is-disabled">尾页</span>
+    {% endif %}
+  </div>
+  <div class="admin-pagination-meta">
+    <span>
+      第 {{ pagination.page }} / {{ pagination.total_pages }} 页
+      · 共 {{ pagination.total }} 条
+    </span>
+    <form action="{{ base_path }}" method="get">
+      {% if search_query %}
+        <input type="hidden" name="q" value="{{ search_query }}">
+      {% endif %}
+      <label>
+        每页
+        <select class="admin-page-size" name="per_page">
+          {% for size in page_size_options %}
+            <option value="{{ size }}"{% if size == pagination.page_size %} selected{% endif %}>
+              {{ size }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+  </div>
+</nav>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 本地动漫库</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/auth.js?v=0.14.5" defer></script>
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <a class="admin-brand" href="/">
+      <span class="brand-mark">番</span>
+      <span>本地动漫库</span>
+    </a>
+    <div class="auth-copy">
+      <p class="admin-eyebrow">SIGN IN</p>
+      <h1>登录账号</h1>
+      <p>登录后可查看授权内容、分类和收藏。</p>
+    </div>
+    <form id="login-form" class="auth-form">
+      <input id="login-next" type="hidden" value="{{ next_path }}">
+      <label>
+        用户名
+        <input id="login-username" type="text" name="username"
+               autocomplete="username" required>
+      </label>
+      <label>
+        密码
+        <input id="login-password" type="password" name="password"
+               autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="analysis-error" role="alert"></p>
+      <button class="primary-modal-button" type="submit">登录</button>
+    </form>
+    <a class="back-link" href="/">← 返回公开动漫库</a>
+  </main>
+</body>
+</html>

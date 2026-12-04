@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ download.title }} · 下载详情</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/admin_download_detail.js?v=0.14.5" defer></script>
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell" data-download-id="{{ download.id }}"
+        data-download-status="{{ download.status }}">
+    <div class="admin-page-title">
+      <div>
+        <a class="back-link" href="/admin/downloads">← 返回动漫下载</a>
+        <p class="admin-eyebrow">DOWNLOAD EPISODES</p>
+        <h1>{{ download.title }}</h1>
+        <p>
+          任务 #{{ download.id }}
+          · 共 {{ download.episode_count }} 集
+          · 完成 {{ download.completed_count }}
+          · 失败 {{ download.failed_count }}
+        </p>
+      </div>
+      <div class="download-overall">
+        <span class="status status-{{ download.status }}">{{ download.status }}</span>
+        <strong>{{ "%.1f"|format(download.progress_percent) }}%</strong>
+      </div>
+    </div>
+
+    <section class="download-filter-bar">
+      <form class="admin-search admin-search-wide"
+            action="/admin/downloads/{{ download.id }}/episodes"
+            method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索集数标题、状态、失败原因或页面 URL"
+               aria-label="搜索下载集数">
+        <button type="submit">搜索</button>
+      </form>
+    </section>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table download-detail-table">
+        <thead>
+          <tr>
+            <th>集数</th>
+            <th>标题</th>
+            <th>状态</th>
+            <th>进度</th>
+            <th>已下载</th>
+            <th>速度</th>
+            <th>剩余时间</th>
+            <th>尝试</th>
+            <th>文件路径</th>
+            <th>失败原因</th>
+            <th class="action-column">操作</th>
+          </tr>
+        </thead>
+        <tbody id="download-episode-rows">
+          {% for episode in episodes %}
+            <tr data-episode-id="{{ episode.id }}"
+                data-episode-index="{{ episode.episode_index }}"
+                data-status="{{ episode.status }}">
+              <td>{{ episode.episode_index }}</td>
+              <td>{{ episode.title }}</td>
+              <td>
+                <span class="status status-{{ episode.status }}">
+                  {{ episode.status }}
+                </span>
+              </td>
+              <td class="progress-cell">
+                <div class="progress-track">
+                  <span style="width: {{ episode.progress_percent }}%"></span>
+                </div>
+                <small class="episode-progress">
+                  {{ "%.1f"|format(episode.progress_percent) }}%
+                </small>
+              </td>
+              <td class="episode-bytes">
+                {{ episode.downloaded_bytes|filesize }}
+                {% if episode.file_size_bytes %}
+                  / {{ episode.file_size_bytes|filesize }}
+                {% endif %}
+              </td>
+              <td class="episode-speed">
+                {% if episode.speed_bytes_per_second %}
+                  {{ episode.speed_bytes_per_second|filesize }}/s
+                {% else %}—{% endif %}
+              </td>
+              <td class="episode-eta">
+                {% if episode.eta_seconds is not none %}
+                  {{ episode.eta_seconds|round(0)|int }} 秒
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ episode.attempts }}</td>
+              <td class="path-cell" title="{{ episode.file_path }}">
+                {{ episode.file_path or "—" }}
+              </td>
+              <td class="path-cell error-text" title="{{ episode.last_error }}">
+                {{ episode.last_error or "—" }}
+              </td>
+              <td class="action-column">
+                {% if episode.status in ("failed", "cancelled") %}
+                  <button class="retry-episode admin-action" type="button"
+                          data-download-id="{{ download.id }}"
+                          data-episode-id="{{ episode.id }}">重试</button>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="11" class="empty-cell">没有找到下载集数</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

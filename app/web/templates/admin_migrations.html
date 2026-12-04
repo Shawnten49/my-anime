@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据迁移 · 管理后台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/admin_migrations.js?v=0.14.5" defer></script>
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <p class="admin-eyebrow">DATA MIGRATION</p>
+        <h1>数据迁移</h1>
+        <p>将电脑本地动漫视频迁移到移动硬盘，并更新本地媒体库路径。</p>
+      </div>
+      <a class="new-download-button" href="/admin/migrations/new">
+        <span aria-hidden="true">＋</span>
+        迁移
+      </a>
+    </div>
+
+    <section class="download-filter-bar">
+      <form class="admin-search admin-search-wide" action="/admin/migrations" method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索系列名称、批次、状态或目录"
+               aria-label="搜索迁移记录">
+        <button type="submit">搜索</button>
+      </form>
+    </section>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table migration-table">
+        <thead>
+          <tr>
+            <th>批次</th>
+            <th>系列</th>
+            <th>状态</th>
+            <th>进度</th>
+            <th>当前视频</th>
+            <th>源目录</th>
+            <th>目标目录</th>
+            <th>本地删除</th>
+            <th>创建时间</th>
+            <th class="action-column">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for migration in migrations %}
+            <tr data-migration-id="{{ migration.id }}"
+                data-status="{{ migration.status }}">
+              <td><code>{{ migration.batch_id }}</code></td>
+              <td><strong>{{ migration.title }}</strong><small>#{{ migration.id }}</small></td>
+              <td>
+                <span class="status status-{{ migration.status }}">
+                  {{ migration.status }}
+                </span>
+                <small>{{ migration.phase or "—" }}</small>
+              </td>
+              <td class="progress-cell">
+                {% set percent = (migration.moved_bytes / migration.total_bytes * 100) if migration.total_bytes else 0 %}
+                <div class="progress-track">
+                  <span style="width: {{ percent }}%"></span>
+                </div>
+                <small>
+                  {{ "%.1f"|format(percent) }}%
+                  · {{ migration.moved_episode_count }}/{{ migration.episode_count }} 视频
+                </small>
+              </td>
+              <td>{{ migration.current_episode_title or "—" }}</td>
+              <td class="path-cell" title="{{ migration.source_dir }}">{{ migration.source_dir }}</td>
+              <td class="path-cell" title="{{ migration.destination_dir }}">{{ migration.destination_dir }}</td>
+              <td>{{ "是" if migration.local_files_deleted else "否" }}</td>
+              <td>{{ migration.created_at }}</td>
+              <td class="action-column">
+                {% if migration.status in ("failed", "partial", "cancelled") %}
+                  <button class="retry-migration admin-action" type="button"
+                          data-migration-id="{{ migration.id }}">重试</button>
+                {% elif migration.status in ("queued", "running") %}
+                  <button class="cancel-migration cancel-task" type="button"
+                          data-migration-id="{{ migration.id }}">取消</button>
+                {% elif migration.status == "cleanup_pending" %}
+                  <button class="cleanup-migration admin-action" type="button"
+                          data-migration-id="{{ migration.id }}">继续清理</button>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="10" class="empty-cell">暂无迁移记录</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

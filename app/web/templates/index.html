@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本地动漫库</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css?v=0.14.5">
+  <script src="/static/app.js?v=0.14.5" defer></script>
+</head>
+<body>
+  <header class="site-header topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">番</span>
+      <span>本地动漫库</span>
+    </a>
+
+    <div class="header-actions topbar-nav">
+      {% if current_user %}
+        {% if exclusive_view %}
+          <a class="secondary-button favorite-nav-button" href="/">
+            ← 返回全部动漫
+          </a>
+        {% elif category_view %}
+          <a class="secondary-button favorite-nav-button" href="/categories">
+            ← 返回分类
+          </a>
+        {% else %}
+          <a class="secondary-button" href="/categories">分类</a>
+        {% endif %}
+        {% if favorites_view %}
+          <a class="secondary-button favorite-nav-button" href="/">
+            ← 返回全部动漫
+          </a>
+        {% else %}
+          <a class="secondary-button favorite-nav-button" href="/favorites">
+            <span aria-hidden="true">★</span>
+            我的收藏
+            <span class="favorite-count">{{ counts.favorites }}</span>
+          </a>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <form id="series-search-form"
+          class="search-form topbar-search"
+          role="search"
+          action="{{ base_path }}"
+          method="get">
+      <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+      <input id="series-search"
+             type="search"
+             name="q"
+             value="{{ search_query }}"
+             placeholder="搜索动漫名称"
+             aria-label="搜索动漫名称"
+             autocomplete="off">
+      <button class="search-button" type="submit">搜索</button>
+    </form>
+
+    <div class="top-actions">
+      {% if can_manage %}
+        <button id="refresh-library" class="secondary-button" type="button">
+          重新扫描
+        </button>
+        <a class="secondary-button" href="/admin/series">管理后台</a>
+      {% endif %}
+      {% if not current_user %}
+        <a class="secondary-button login-header-button"
+           href="/login?next={{ request.url.path }}">登录</a>
+      {% else %}
+        <a class="user-badge" href="/account/password">
+          {{ current_user.username }}
+        </a>
+        <button class="secondary-button logout-button" type="button">退出</button>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="library-overview" aria-label="动漫库概况">
+      <div>
+        <p class="eyebrow">LIBRARY</p>
+        <p class="subtitle">
+          {% if exclusive_view %}
+            管理员专属内容 · {{ pagination.total }} 部动漫
+          {% elif category_view %}
+            分类：{{ active_category.tag_name }} · {{ pagination.total }} 部动漫
+          {% elif favorites_view %}
+            已收藏 {{ pagination.total }} 部动漫
+          {% else %}
+            共 {{ counts.series }} 部动漫 · {{ counts.episodes }} 集
+          {% endif %}
+        </p>
+      </div>
+      <span id="result-count" class="result-count">
+        共 {{ pagination.total }} 部动漫
+        · 第 {{ pagination.page }} / {{ pagination.total_pages }} 页
+      </span>
+    </section>
+
+    {% if series_list or admin_exclusive.visible %}
+      <section id="series-grid" class="series-grid">
+        {% for series in series_list %}
+          <article class="series-card" data-title="{{ series.title|lower }}">
+            <a class="series-card-link"
+               href="{{ series.detail_href or series.detail_path or ('/series/' ~ series.id) }}">
+              <div class="series-cover">
+                <img src="{{ series.cover_url or ('/thumbnails/' ~ series.id ~ '.jpg') }}"
+                     alt="{{ series.title }} 缩略图"
+                     loading="lazy">
+                <span class="episode-badge">
+                  {% if series.kind == 'single' %}
+                    单页视频
+                  {% else %}
+                    {{ series.episode_count }} 话
+                  {% endif %}
+                </span>
+              </div>
+              <div class="series-copy">
+                <h2>{{ series.title }}</h2>
+                {% if series.description %}
+                  <p>{{ series.description }}</p>
+                {% endif %}
+              </div>
+            </a>
+            {% if can_manage and series.kind %}
+              <a class="cover-edit-button"
+                 href="{{ series.cover_select_href }}"
+                 aria-label="更换 {{ series.title }} 的封面">
+                <span aria-hidden="true">▣</span>
+                更换封面
+              </a>
+            {% endif %}
+          </article>
+        {% endfor %}
+        {% if admin_exclusive.visible %}
+          <a class="admin-exclusive-card"
+             href="{{ admin_exclusive.url }}"
+             aria-label="进入管理员专属动漫，共 {{ admin_exclusive.count }} 部">
+            <span class="admin-exclusive-glow" aria-hidden="true"></span>
+            <span class="admin-exclusive-icon" aria-hidden="true">♛</span>
+            <span class="admin-exclusive-kicker">ADMIN VAULT</span>
+            <strong>管理员专属</strong>
+            <span class="admin-exclusive-copy">
+              查看仅管理员可见的 {{ admin_exclusive.count }} 部动漫
+            </span>
+            <span class="admin-exclusive-action">进入专属内容 →</span>
+          </a>
+        {% endif %}
+      </section>
+      {% include "_pagination.html" %}
+    {% elif search_query %}
+      <section class="empty-state">
+        <h2>没有找到匹配的动漫</h2>
+        <p>请更换关键词后重新搜索。</p>
+      </section>
+    {% elif exclusive_view %}
+      <section class="empty-state">
+        <h2>暂无管理员专属动漫</h2>
+        <p>可在动漫管理中将系列访问级别设置为“管理员可见”。</p>
+      </section>
+    {% elif category_view %}
+      <section class="empty-state">
+        <h2>这个分类还没有动漫</h2>
+        <p>请重新同步分类标签后查看。</p>
+      </section>
+    {% elif favorites_view %}
+      <section class="empty-state">
+        <h2>还没有收藏的动漫</h2>
+        <p>进入动漫详情页，点击“添加收藏”即可在这里查看。</p>
+      </section>
+    {% else %}
+      <section class="empty-state">
+        <h2>媒体库为空</h2>
+        <p>请将视频按“动漫名称/集数.mp4”放入下载根目录，然后重新扫描。</p>
+      </section>
+    {% endif %}
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

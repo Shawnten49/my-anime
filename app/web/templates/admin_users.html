@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用户管理 · 管理后台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/admin_users.js?v=0.14.5" defer></script>
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <p class="admin-eyebrow">USER MANAGEMENT</p>
+        <h1>用户管理</h1>
+        <p>共 {{ user_total }} 个账号。</p>
+      </div>
+      <button id="create-user-button" class="new-download-button" type="button">
+        <span aria-hidden="true">＋</span>
+        新增用户
+      </button>
+    </div>
+
+    <section class="download-filter-bar">
+      <form class="admin-search admin-search-wide" action="/admin/users" method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索用户名" aria-label="搜索用户">
+        <select name="role" class="filter-select">
+          <option value="">全部角色</option>
+          <option value="user"{% if role_filter == "user" %} selected{% endif %}>普通用户</option>
+          <option value="admin"{% if role_filter == "admin" %} selected{% endif %}>管理员</option>
+        </select>
+        <select name="status" class="filter-select">
+          <option value="">全部状态</option>
+          <option value="active"{% if status_filter == "active" %} selected{% endif %}>启用</option>
+          <option value="disabled"{% if status_filter == "disabled" %} selected{% endif %}>禁用</option>
+        </select>
+        <button type="submit">搜索</button>
+      </form>
+    </section>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>用户名</th>
+            <th>角色</th>
+            <th>状态</th>
+            <th>密码状态</th>
+            <th>收藏</th>
+            <th>会话</th>
+            <th>创建时间</th>
+            <th>最后登录</th>
+            <th class="action-column">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>{{ user.id }}</td>
+              <td><strong>{{ user.username }}</strong>{% if user.id == current_user.id %}<small>当前账号</small>{% endif %}</td>
+              <td>{{ "管理员" if user.role == "admin" else "普通用户" }}</td>
+              <td><span class="status status-{{ 'success' if user.active else 'failed' }}">{{ "启用" if user.active else "禁用" }}</span></td>
+              <td>{{ "需要修改" if user.must_change_password else "正常" }}</td>
+              <td>{{ user.favorite_count }}</td>
+              <td>{{ user.session_count }}</td>
+              <td>{{ user.created_at }}</td>
+              <td>{{ user.last_login_at or "从未登录" }}</td>
+              <td class="action-column user-actions">
+                <button class="admin-action edit-user" type="button"
+                        data-id="{{ user.id }}"
+                        data-username="{{ user.username }}"
+                        data-role="{{ user.role }}"
+                        data-active="{{ 1 if user.active else 0 }}"
+                        data-must-change="{{ 1 if user.must_change_password else 0 }}">编辑</button>
+                <button class="admin-action reset-user-password" type="button"
+                        data-id="{{ user.id }}"
+                        data-username="{{ user.username }}">重置密码</button>
+                {% if user.id != current_user.id %}
+                  <button class="cancel-task delete-user" type="button"
+                          data-id="{{ user.id }}"
+                          data-username="{{ user.username }}">删除</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="10" class="empty-cell">没有找到用户</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+
+  <dialog id="user-form-modal" class="download-modal user-form-modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="admin-eyebrow">USER ACCOUNT</p>
+          <h2 id="user-form-title">新增用户</h2>
+        </div>
+        <button id="close-user-form" class="modal-close" type="button">×</button>
+      </div>
+      <div class="modal-body user-form-grid">
+        <input id="user-form-id" type="hidden">
+        <label>用户名<input id="user-username" type="text" required></label>
+        <label id="user-password-field">密码<input id="user-password" type="password" minlength="8"></label>
+        <label>
+          角色
+          <select id="user-role">
+            <option value="user">普通用户</option>
+            <option value="admin">管理员</option>
+          </select>
+        </label>
+        <label class="checkbox-label">
+          <input id="user-active" type="checkbox" checked> 启用账号
+        </label>
+        <label class="checkbox-label">
+          <input id="user-must-change" type="checkbox" checked> 下次登录修改密码
+        </label>
+        <p id="user-form-error" class="analysis-error" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-user-form" class="secondary-modal-button" type="button">取消</button>
+        <button id="save-user" class="primary-modal-button" type="button">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reset-password-modal" class="download-modal user-form-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div><p class="admin-eyebrow">RESET PASSWORD</p><h2>重置密码</h2></div>
+        <button id="close-reset-password" class="modal-close" type="button">×</button>
+      </div>
+      <div class="modal-body user-form-grid">
+        <input id="reset-user-id" type="hidden">
+        <p>用户：<strong id="reset-username"></strong></p>
+        <label>新密码<input id="reset-password-value" type="password" minlength="8"></label>
+        <label>确认新密码<input id="reset-password-confirm" type="password" minlength="8"></label>
+        <label class="checkbox-label"><input id="reset-must-change" type="checkbox" checked> 下次登录修改密码</label>
+        <p id="reset-password-error" class="analysis-error" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-reset-password" class="secondary-modal-button" type="button">取消</button>
+        <button id="save-reset-password" class="primary-modal-button" type="button">重置密码</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="delete-user-modal" class="download-modal user-form-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div><p class="admin-eyebrow">DELETE USER</p><h2>删除用户</h2></div>
+        <button id="close-delete-user" class="modal-close" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <p>确认删除用户 <strong id="delete-username"></strong>？</p>
+        <p class="field-help">该用户的收藏和全部登录会话将被删除。</p>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-delete-user" class="secondary-modal-button" type="button">取消</button>
+        <button id="confirm-delete-user" class="cancel-task" type="button">确认删除</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

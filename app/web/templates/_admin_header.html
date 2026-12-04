@@ -1,0 +1,34 @@
+<header class="admin-header">
+  <div class="admin-header-main">
+    <a class="admin-brand" href="/">
+      <span class="brand-mark">番</span>
+      <span>动漫管理后台</span>
+    </a>
+    <a class="admin-site-link" href="/">返回动漫库</a>
+    {% if request.state.user %}
+      <div class="admin-user-nav">
+        <a href="/account/password">{{ request.state.user.username }}</a>
+        <button class="logout-button" type="button">退出</button>
+      </div>
+    {% endif %}
+  </div>
+  <nav class="admin-menu" aria-label="管理后台菜单">
+    <a href="/admin/series"
+       class="{% if active_menu == 'series' %}is-active{% endif %}">
+      动漫管理
+    </a>
+    <a href="/admin/downloads"
+       class="{% if active_menu == 'downloads' %}is-active{% endif %}">
+      动漫下载
+    </a>
+    <a href="/admin/migrations"
+       class="{% if active_menu == 'migrations' %}is-active{% endif %}">
+      数据迁移
+    </a>
+    <a href="/admin/users"
+       class="{% if active_menu == 'users' %}is-active{% endif %}">
+      用户管理
+    </a>
+  </nav>
+  <script src="/static/admin_auth.js?v=0.14.5" defer></script>
+</header>

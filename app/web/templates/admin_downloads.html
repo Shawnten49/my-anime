@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动漫下载 · 管理后台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/admin.js?v=0.14.5" defer></script>
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <p class="admin-eyebrow">DOWNLOAD HISTORY</p>
+        <h1>动漫下载</h1>
+        <p>共 {{ pagination.total }} 条下载记录。后台按时间顺序执行任务。</p>
+      </div>
+      <button id="open-download-modal" class="new-download-button" type="button">
+        <span aria-hidden="true">＋</span>
+        新建下载
+      </button>
+    </div>
+
+    <section class="download-filter-bar" aria-label="下载记录筛选">
+      <form class="admin-search admin-search-wide" action="/admin/downloads" method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索系列名称、下载 URL、当前集数或任务状态"
+               aria-label="搜索下载记录">
+        <button type="submit">搜索</button>
+      </form>
+    </section>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table download-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>系列</th>
+            <th>类型</th>
+            <th>集数</th>
+            <th>进度</th>
+            <th>当前集数</th>
+            <th>状态</th>
+            <th>创建时间</th>
+            <th>完成时间</th>
+            <th class="action-column">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for download in downloads %}
+            <tr>
+              <td>{{ download.id }}</td>
+              <td>
+                <strong>{{ download.title }}</strong>
+                <small class="download-url" title="{{ download.source_url }}">
+                  {{ download.source_url }}
+                </small>
+              </td>
+              <td>{{ "单页" if download.download_mode == "single" else "清单" }}</td>
+              <td>{{ download.episode_count }}</td>
+              <td class="progress-cell">
+                <div class="progress-track">
+                  <span style="width: {{ download.progress_percent }}%"></span>
+                </div>
+                <small>
+                  {{ "%.1f"|format(download.progress_percent) }}%
+                  · 完成 {{ download.completed_count }}
+                  · 失败 {{ download.failed_count }}
+                </small>
+              </td>
+              <td>
+                {{ download.current_episode_title or "—" }}
+              </td>
+              <td>
+                <span class="status status-{{ download.status }}">
+                  {{ download.status }}
+                </span>
+                {% if download.error_message %}
+                  <small class="error-text" title="{{ download.error_message }}">
+                    {{ download.error_message }}
+                  </small>
+                {% endif %}
+              </td>
+              <td>{{ download.created_at }}</td>
+              <td>{{ download.finished_at or "—" }}</td>
+              <td class="action-column">
+                <a class="admin-action"
+                   href="/admin/downloads/{{ download.id }}/episodes">下载详情</a>
+                {% if download.log_file %}
+                  <span class="log-path" title="{{ download.log_file }}">日志已保存</span>
+                {% endif %}
+                {% if download.status in ("queued", "running", "cancel_requested") %}
+                  <button class="cancel-task"
+                          type="button"
+                          data-task-id="{{ download.id }}">取消</button>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="10" class="empty-cell">暂无下载记录</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+
+  <dialog id="download-modal" class="download-modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="admin-eyebrow">NEW DOWNLOAD</p>
+          <h2>新建下载</h2>
+        </div>
+        <button id="close-download-modal" class="modal-close" type="button"
+                aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="download-url">下载 URL</label>
+        <input id="download-url" class="download-url-input" type="url"
+               placeholder="https://hanime1.me/watch?v=..." autocomplete="off">
+        <div id="analysis-error" class="analysis-error" role="alert"></div>
+        <div id="analysis-loading" class="analysis-loading" hidden>
+          正在通过 Chrome 分析页面，请稍候…
+        </div>
+        <section id="analysis-result" class="analysis-result" hidden>
+          <div class="analysis-summary">
+            <div><span>系列</span><strong id="analysis-title"></strong></div>
+            <div><span>类型</span><strong id="analysis-mode"></strong></div>
+            <div><span>可下载</span><strong id="analysis-count"></strong></div>
+          </div>
+          <ol id="analysis-list" class="analysis-list"></ol>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-download-modal" class="secondary-modal-button"
+                type="button">取消</button>
+        <button id="analyze-download" class="primary-modal-button"
+                type="button">分析</button>
+        <button id="confirm-download" class="primary-modal-button"
+                type="button" hidden>确定下载</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

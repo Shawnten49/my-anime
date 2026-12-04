@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chrome-series-downloader"
+version = "0.14.5"
+description = "Chrome video downloader and local anime streaming library."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "playwright>=1.40,<2",
+  "requests>=2.31,<3",
+  "PySocks>=1.7.1,<2",
+  "yt-dlp>=2024.8.6",
+  "fastapi>=0.110,<1",
+  "uvicorn>=0.27,<1",
+  "jinja2>=3.1,<4",
+  "pillow>=10,<12",
+]
+
+[project.scripts]
+chrome-series-downloader = "downloader.cli:main"
+chrome-series-batch-downloader = "downloader.batch:main"
+chrome-series-tag-sync = "downloader.tag_sync:main"
+local-anime-library = "app.cli:main"
+
+[project.optional-dependencies]
+test = [
+  "httpx>=0.27,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*", "downloader*", "shared*"]
+
+[tool.setuptools.package-data]
+app = ["web/templates/*.html", "web/static/*"]

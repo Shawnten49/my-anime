@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ selected.title }} · {{ series.title }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css?v=0.14.5">
+  <script src="/static/player.js?v=0.14.5" defer></script>
+  <script src="/static/app.js?v=0.14.5" defer></script>
+</head>
+<body class="watch-page">
+  <header class="site-header topbar watch-header">
+    <a class="brand" href="/">
+      <span class="brand-mark">番</span>
+      <span>本地动漫库</span>
+    </a>
+    <div class="header-actions topbar-nav">
+      <a class="secondary-button back-link" href="{{ back_url }}">← 返回动漫库</a>
+    </div>
+    <span class="watch-series-title">{{ series.title }}</span>
+    {% if can_favorite %}
+    <button id="favorite-toggle"
+            class="favorite-button top-actions{% if is_favorite %} is-active{% endif %}"
+            type="button"
+            data-series-id="{{ series.id }}"
+            data-favorite="{{ 'true' if is_favorite else 'false' }}"
+            aria-pressed="{{ 'true' if is_favorite else 'false' }}">
+      <span class="favorite-symbol" aria-hidden="true">
+        {{ '★' if is_favorite else '☆' }}
+      </span>
+      <span id="favorite-label">
+        {{ '已收藏' if is_favorite else '添加收藏' }}
+      </span>
+    </button>
+    {% else %}
+      <a class="secondary-button top-actions"
+         href="/login?next={{ request.url.path }}">登录</a>
+    {% endif %}
+    {% if current_user %}
+      <div class="watch-account-actions">
+        <a class="user-badge" href="/account/password">{{ current_user.username }}</a>
+        <button class="secondary-button logout-button" type="button">退出</button>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="watch-shell">
+    <section class="player-panel">
+      <div class="video-frame">
+        <video id="video-player"
+               controls
+               playsinline
+               preload="metadata"
+               poster="{{ series.cover_url or ('/thumbnails/' ~ series.id ~ '.jpg') }}"
+               {% if selected_media_url %}src="{{ selected_media_url }}"{% endif %}
+               data-series-id="{{ series.id }}"
+               data-episode-id="{{ selected.id }}"
+               data-media-url="{{ selected_media_url or media_url(series.id, selected) }}"
+               data-status-url="{{ selected_status_url }}"
+               data-prepare-url="{{ selected_prepare_url }}"
+               data-playback-state="{{ selected_playback.state }}">
+          当前浏览器不支持 HTML5 视频播放。
+        </video>
+        <div id="video-preparing"
+             class="video-preparing"
+             {% if selected_playback.state in ['native', 'ready'] %}hidden{% endif %}>
+          <span class="spinner" aria-hidden="true"></span>
+          <strong>正在准备兼容视频…</strong>
+          <span id="video-preparing-progress">首次播放旧格式视频需要转换，请稍候。</span>
+        </div>
+      </div>
+
+      <div class="player-toolbar">
+        <div>
+          <p class="eyebrow">NOW PLAYING</p>
+          <h1 id="current-episode-title">{{ selected.title }}</h1>
+          <p class="player-meta">
+            {{ series.title }}
+            {% if selected.duration_seconds %}
+              · {{ selected.duration_seconds|duration }}
+            {% endif %}
+            {% if selected.width and selected.height %}
+              · {{ selected.width }}×{{ selected.height }}
+            {% endif %}
+          </p>
+        </div>
+        <div class="playback-actions">
+          <a id="previous-episode"
+             class="secondary-button{% if not previous_episode %} is-disabled{% endif %}"
+             {% if previous_url %}href="{{ previous_url }}"{% else %}aria-disabled="true"{% endif %}>
+            ← 上一话
+          </a>
+          <button class="secondary-button" type="button" data-seek="-10">↺ 10 秒</button>
+          <button class="secondary-button" type="button" data-seek="10">10 秒 ↻</button>
+          <a id="next-episode"
+             class="secondary-button{% if not next_episode %} is-disabled{% endif %}"
+             {% if next_url %}href="{{ next_url }}"{% else %}aria-disabled="true"{% endif %}>
+            下一话 →
+          </a>
+          {% if cover_select_mode %}
+            <button id="use-current-cover"
+                    class="cover-select-button"
+                    type="button"
+                    data-cover-api-url="{{ cover_api_url }}"
+                    data-return-url="{{ cover_return_url }}">
+              使用当前画面作为封面
+            </button>
+            <a class="secondary-button"
+               href="{{ cancel_cover_url }}">取消选帧</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if series.kind != 'single' %}
+    <section class="episodes-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">EPISODES</p>
+          <h2>全部集数</h2>
+        </div>
+        <span>{{ episodes|length }} 话</span>
+      </div>
+
+      <div id="episode-list" class="episode-grid">
+        {% for episode in episodes %}
+          <a class="episode-button{% if episode.id == selected.id %} is-active{% endif %}"
+             href="/series/{{ series.id }}?episode={{ episode.route_episode_id }}"
+             data-episode-id="{{ episode.id }}"
+             data-route-episode-id="{{ episode.route_episode_id }}"
+             data-episode-title="{{ episode.title }}"
+             data-episode-src="{{ media_url(series.id, episode) }}"
+             data-episode-status-url="{{ status_url(series.id, episode) }}"
+             data-episode-prepare-url="{{ prepare_url(series.id, episode) }}"
+             data-playback-state="{{ episode.playback.state }}"
+             data-episode-index="{{ loop.index0 }}">
+            <span>{{ episode.title }}</span>
+            {% if episode.duration_seconds %}
+              <small>{{ episode.duration_seconds|duration }}</small>
+            {% elif episode.width and episode.height %}
+              <small>{{ episode.width }}×{{ episode.height }}</small>
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if series.description %}
+      <section class="description-panel">
+        <h2>简介</h2>
+        <p>{{ series.description }}</p>
+      </section>
+    {% endif %}
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

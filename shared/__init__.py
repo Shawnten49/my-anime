@@ -1,0 +1,21 @@
+"""Cross-application paths and helpers."""
+
+from .paths import (
+    DEFAULT_CATALOG_PATH,
+    DEFAULT_DATA_ROOT,
+    DEFAULT_LEGACY_STATE_FILE,
+    DEFAULT_LOG_DIR,
+    DEFAULT_MEDIA_ROOT,
+    DEFAULT_SITE_DATA_DIR,
+    PROJECT_ROOT,
+)
+
+__all__ = [
+    "DEFAULT_CATALOG_PATH",
+    "DEFAULT_DATA_ROOT",
+    "DEFAULT_LEGACY_STATE_FILE",
+    "DEFAULT_LOG_DIR",
+    "DEFAULT_MEDIA_ROOT",
+    "DEFAULT_SITE_DATA_DIR",
+    "PROJECT_ROOT",
+]

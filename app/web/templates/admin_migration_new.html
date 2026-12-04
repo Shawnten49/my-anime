@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新建数据迁移 · 管理后台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+  <script src="/static/admin_migrations.js?v=0.14.5" defer></script>
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <a class="back-link" href="/admin/migrations">← 返回迁移记录</a>
+        <p class="admin-eyebrow">NEW MIGRATION</p>
+        <h1>选择迁移内容</h1>
+        <p>先选择移动硬盘位置，再选择需要迁移的动漫系列。</p>
+      </div>
+    </div>
+
+    <section class="admin-panel migration-settings">
+      <h2>目标位置</h2>
+      <div class="migration-form-grid">
+        <label>
+          移动硬盘
+          <select id="migration-volume">
+            {% for volume in volumes %}
+              <option value="{{ volume.path }}"{% if not volume.writable %} disabled{% endif %}>
+                {{ volume.name }} · {{ volume.path }} · {{ volume.free_bytes|filesize }} 可用
+              </option>
+            {% else %}
+              <option value="">未检测到可写移动硬盘</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="directory-picker-field">
+          目标目录
+          <div class="directory-picker-control">
+            <input id="migration-directory" type="text" readonly
+                   placeholder="请选择硬盘上的目录">
+            <button id="choose-migration-directory" type="button">
+              选择目录
+            </button>
+          </div>
+        </label>
+        <label class="checkbox-label">
+          <input id="migration-verify-sha256" type="checkbox" checked>
+          严格 SHA-256 校验
+        </label>
+      </div>
+      <p class="field-help">
+        迁移完成后，网站会改为读取移动硬盘中的视频；拔出移动硬盘时将无法播放已迁移内容。
+      </p>
+    </section>
+
+    <div class="admin-page-title migration-candidates-title">
+      <div>
+        <p class="admin-eyebrow">LOCAL SERIES</p>
+        <h2>选择需要迁移的系列</h2>
+        <p>只显示仍在电脑本地且未迁移的系列。</p>
+      </div>
+      <form class="admin-search" action="/admin/migrations/new" method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索系列名称">
+        <button type="submit">搜索</button>
+      </form>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table migration-candidate-table">
+        <thead>
+          <tr>
+            <th>
+              <input id="select-migration-page" type="checkbox"
+                     aria-label="选择当前页全部系列">
+            </th>
+            <th>ID</th>
+            <th>系列名称</th>
+            <th>视频数</th>
+            <th>总大小</th>
+            <th>本地目录</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for series in candidates %}
+            <tr>
+              <td>
+                <input class="migration-series-checkbox" type="checkbox"
+                       value="{{ series.id }}"
+                       data-size="{{ series.candidate_total_bytes }}"
+                       data-episodes="{{ series.candidate_episode_count }}">
+              </td>
+              <td>{{ series.id }}</td>
+              <td><strong>{{ series.title }}</strong></td>
+              <td>{{ series.candidate_episode_count }}</td>
+              <td>{{ series.candidate_total_bytes|filesize }}</td>
+              <td class="path-cell" title="{{ series.storage_dir }}">{{ series.storage_dir }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="empty-cell">没有可迁移的本地动漫</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+
+    <section class="migration-confirm-bar">
+      <div>
+        已选择 <strong id="migration-selected-series">0</strong> 个系列
+        · <strong id="migration-selected-episodes">0</strong> 个视频
+        · <strong id="migration-selected-size">0 B</strong>
+      </div>
+      <div class="migration-confirm-actions">
+        <button id="clear-migration-selection" class="secondary-modal-button" type="button">
+          清空选择
+        </button>
+        <button id="start-migration" class="primary-modal-button" type="button" disabled>
+          确定迁移
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="directory-modal" class="download-modal directory-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="admin-eyebrow">DIRECTORY PICKER</p>
+          <h2>选择目标目录</h2>
+        </div>
+        <button id="close-directory-modal" class="modal-close" type="button"
+                aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="directory-current-bar">
+          <button id="directory-parent" class="secondary-modal-button"
+                  type="button">↑ 上级</button>
+          <code id="directory-current-path"></code>
+        </div>
+        <div class="directory-create-row">
+          <input id="new-directory-name" type="text"
+                 placeholder="新建文件夹名称">
+          <button id="create-directory" type="button">新建文件夹</button>
+        </div>
+        <div id="directory-list" class="directory-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-directory-modal" class="secondary-modal-button"
+                type="button">取消</button>
+        <button id="select-current-directory" class="primary-modal-button"
+                type="button">选择当前目录</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="migration-confirm-modal" class="download-modal migration-confirm-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="admin-eyebrow">CONFIRM MIGRATION</p>
+          <h2>确认创建迁移任务</h2>
+        </div>
+        <button id="close-migration-confirm" class="modal-close" type="button"
+                aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="migration-confirm-summary">
+          <div>
+            <span>迁移到</span>
+            <strong id="confirm-migration-destination"></strong>
+          </div>
+          <div>
+            <span>系列数量</span>
+            <strong id="confirm-migration-series"></strong>
+          </div>
+          <div>
+            <span>文件个数</span>
+            <strong id="confirm-migration-files"></strong>
+          </div>
+          <div>
+            <span>合计大小</span>
+            <strong id="confirm-migration-size"></strong>
+          </div>
+        </div>
+        <p class="field-help">
+          确认后将生成迁移任务。整个系列全部视频复制并校验成功后，
+          才会更新媒体路径并删除电脑本地视频。
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-migration-confirm" class="secondary-modal-button"
+                type="button">取消</button>
+        <button id="confirm-create-migration" class="primary-modal-button"
+                type="button">确认迁移</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

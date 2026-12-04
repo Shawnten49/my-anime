@@ -1,0 +1,50 @@
+<nav class="pagination" aria-label="动漫列表分页">
+    <div class="pagination-buttons">
+      {% if pagination.page > 1 %}
+        <a class="page-button" href="{{ first_url }}" aria-label="首页">首页</a>
+        <a class="page-button" href="{{ previous_url }}" aria-label="上一页">上一页</a>
+      {% else %}
+        <span class="page-button is-disabled" aria-disabled="true">首页</span>
+        <span class="page-button is-disabled" aria-disabled="true">上一页</span>
+      {% endif %}
+
+      {% for link in page_links %}
+        {% if link.gap %}
+          <span class="page-ellipsis" aria-hidden="true">…</span>
+        {% elif link.current %}
+          <span class="page-button is-current" aria-current="page">{{ link.number }}</span>
+        {% else %}
+          <a class="page-button" href="{{ link.url }}">{{ link.number }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if pagination.page < pagination.total_pages %}
+        <a class="page-button" href="{{ next_url }}" aria-label="下一页">下一页</a>
+        <a class="page-button" href="{{ last_url }}" aria-label="尾页">尾页</a>
+      {% else %}
+        <span class="page-button is-disabled" aria-disabled="true">下一页</span>
+        <span class="page-button is-disabled" aria-disabled="true">尾页</span>
+      {% endif %}
+    </div>
+
+    <span class="pagination-info">
+      第 {{ pagination.page }} / {{ pagination.total_pages }} 页
+      · 共 {{ pagination.total }} 部
+    </span>
+
+    <form class="page-size-label" action="{{ base_path }}" method="get">
+      {% if search_query %}
+        <input type="hidden" name="q" value="{{ search_query }}">
+      {% endif %}
+      <label>
+        每页
+        <select id="page-size-select" name="per_page">
+          {% for size in page_size_options %}
+            <option value="{{ size }}"{% if size == pagination.page_size %} selected{% endif %}>
+              {{ size }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+</nav>

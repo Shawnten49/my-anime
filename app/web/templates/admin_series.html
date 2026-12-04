@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动漫管理 · 管理后台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/admin.css?v=0.14.5">
+</head>
+<body class="admin-body">
+  {% include "_admin_header.html" %}
+  <main class="admin-shell">
+    <div class="admin-page-title">
+      <div>
+        <p class="admin-eyebrow">ANIME SERIES</p>
+        <h1>动漫管理</h1>
+        <p>共 {{ pagination.total }} 个系列，当前页 {{ series_list|length }} 条。</p>
+      </div>
+      <form class="admin-search" action="/admin/series" method="get">
+        <input type="hidden" name="per_page" value="{{ pagination.page_size }}">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="搜索系列名称、ID 或目录">
+        <button type="submit">搜索</button>
+      </form>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>系列名称</th>
+            <th>类型</th>
+            <th>集数</th>
+            <th>已下载</th>
+            <th>失败</th>
+            <th>目录</th>
+            <th>更新时间</th>
+            <th>可见范围</th>
+            <th class="action-column">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for series in series_list %}
+            <tr>
+              <td>{{ series.id }}</td>
+              <td>
+                <strong>{{ series.title }}</strong>
+                <small>来源 ID：{{ series.source_series_id }}</small>
+              </td>
+              <td>{{ "单页视频" if series.download_mode == "single" else "播放清单" }}</td>
+              <td>{{ series.current_episode_count }}</td>
+              <td>{{ series.downloaded_count }}</td>
+              <td>{{ series.failed_count }}</td>
+              <td class="path-cell" title="{{ series.storage_dir }}">{{ series.storage_dir }}</td>
+              <td>{{ series.updated_at }}</td>
+              <td>
+                <select class="filter-select series-access-level"
+                        data-series-id="{{ series.id }}">
+                  <option value="0"{% if series.access_level == 0 %} selected{% endif %}>所有人可见</option>
+                  <option value="1"{% if series.access_level == 1 %} selected{% endif %}>登录用户可见</option>
+                  <option value="2"{% if series.access_level == 2 %} selected{% endif %}>管理员可见</option>
+                </select>
+              </td>
+              <td class="action-column">
+                <a class="admin-action"
+                   href="/admin/series/{{ series.id }}/episodes">剧集</a>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="10" class="empty-cell">没有找到匹配的动漫</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "_admin_pagination.html" %}
+  </main>
+</body>
+</html>

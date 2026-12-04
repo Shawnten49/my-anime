@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分类 · 本地动漫库</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css?v=0.14.5">
+  <script src="/static/app.js?v=0.14.5" defer></script>
+</head>
+<body>
+  <header class="site-header topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">番</span>
+      <span>本地动漫库</span>
+    </a>
+    <div class="header-actions topbar-nav">
+      <a class="secondary-button" href="/">← 返回动漫库</a>
+    </div>
+    <div class="top-actions">
+      <p class="subtitle">{{ counts.series }} 部动漫 · {{ categories|length }} 个分类</p>
+      <a class="user-badge" href="/account/password">{{ current_user.username }}</a>
+      <button class="secondary-button logout-button" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="section-heading category-heading">
+      <div>
+        <p class="eyebrow">CATEGORIES</p>
+        <h1>分类</h1>
+      </div>
+    </section>
+
+    {% if categories %}
+      <section class="category-grid" aria-label="动漫分类">
+        {% for category in categories %}
+          <a class="category-chip" href="/categories/{{ category.id }}">
+            <span>{{ category.tag_name }}</span>
+            <span class="category-count">{{ category.series_count }}</span>
+          </a>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="empty-state">
+        <h2>还没有分类数据</h2>
+        <p>请运行标签同步命令，或重新下载动漫以刷新分类。</p>
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>
